@@ -17,7 +17,7 @@ from utils import log, tryit
 class State(StrEnum):
     STOP = "STOP"
     PLAY = "PLAY"
-    PAUSE = "PAUSE"
+    PAUSE = "PAUSE"  # TODO PAUS so 4 char long?
 
 
 class mpv_backend(backend_abc):
@@ -54,12 +54,22 @@ class mpv_backend(backend_abc):
     @tryit
     def play_pause(cls) -> None:
         """Toggle play pause"""
+        # core-idle?
+        if cls.state != State.STOP:
+            cls.player.cycle("pause")
+            if cls.player.pause:
+                cls.state = State.PAUSE
+            else:
+                cls.state = State.PLAY
+            log(f"paused: {cls.player.pause}")
+            # cls.player._set_property("pause", True)
+            # cls.player.observe_property()  # should probably use something like this instead of my janky methods
 
     @tryit
     def stop(cls) -> None:
         """Stop song"""
-        # log(cls.player._get_property("filename"))
-        # log(cls.player._get_property("playback-time"))
+        # log("stop test")
+        # log(cls.player._get_property("stop"))
         cls.state = State.STOP
         cls.player.stop()
 
