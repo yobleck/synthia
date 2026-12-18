@@ -27,7 +27,7 @@ keybinds:
     s:              stop
     b/n:            previous/next song
     ,/.:            volume up/down
-    enter:          enter folder/add song and all songs after it in folder to queue
+    enter:          enter folder/add song and all songs after it in folder to queue and play
     left/right:     seek +/-2 seconds
     up/down:        scroll song list
     pgup/pgdn:      scroll song list by 10
@@ -35,20 +35,25 @@ keybinds:
     M:              toggle sort reverse mode
 
 backends:
-    mocp (mocp is currently broken on my computer)
-    xmms2 (mostly functional)
-    mpd (recommended)
+    mocp            mocp is currently broken on my computer
+    xmms2           was mostly functional
+    mpd             recommended
+    miniaudio       WIP
+    pygame          WIP
+    sdl3            TODO
+    mpv             recommended
 
 notes:
-    only use full absolute file paths in settings.json and m3u8 playlist files
-    all #EXT info in m3u8 files is ignored
+    only use full absolute file paths in settings.json and .m3u8 playlist files
+    all #EXT info in .m3u8 files is ignored
 
 TODO:
     make keybinds a config file
     home end keys to go to top and bottom of folder
     add songs before cursor to end of playlist or add repeat option
     add more info to status bar like volume, repeat, shuffle
-    path to config file cmd arg""")
+    path to config file cmd arg
+    miniaudio, pygame, ffplay, sdl backends""")
     sys.exit(0)
 
 
@@ -100,7 +105,7 @@ def handle_esc() -> str:  # TODO only using keys with length 3?
     BUG: holding down key that uses less than 4 esc chars will capture
     first char of next sequence early so next characters are captured as plain text"""
     a = getch(False, 4)
-    if a in esc_chars.keys():
+    if a in esc_chars:
         # utils.log("key: " + a)
         return esc_chars[a]
     elif a == "":
@@ -133,7 +138,7 @@ def open_m3u8(file: str) -> list:
     """Open m3u8 playlist file and pretend its a folder
     https://en.wikipedia.org/wiki/M3U
     """
-    utils.log("WARNING: parsing m3u8. make sure this is from a trusted source. this program has no security against injection attacks")
+    utils.log("WARNING: parsing .m3u8 file. Make sure this is from a trusted source. This program has no security against injection attacks.")
     with open(file, "r") as pl:
         files: list = ["../"]
         for line in pl.readlines():
@@ -164,7 +169,7 @@ def add_songs_to_queue_and_play(songs: list, start_pos: int, folder: str) -> Non
 config: dict = {  # default config values that don't rely on any other code for their definition
     "backend": None,  # options: "mocp", "xmms2", "mpd"
     "update_rate": 1,  # seconds
-    "volume": 50,  # 0-100%  # currently unused
+    "volume": 50,  # 0-100%  # NOTE currently unused
     "starting_folder": utils.home_dir,
     "sort_mode": "name",  # options: "name", "time", and "size"
     "sort_reversed": False,  # options: True, False
@@ -176,7 +181,11 @@ config: dict = {  # default config values that don't rely on any other code for 
     "misc_clr": "36",
     "mocp_settings": {},
     "mpd_settings": {"address": "localhost", "port": 6600},  # TODO written in 3 places. simplify
-    "xmms2_settings": {"address": ""}
+    "xmms2_settings": {"address": ""},
+    "miniaudio_settings": {},
+    "pygame_settings": {},
+    "sdl3_settings": {},
+    "mpv_settings": {}
     # TODO volume seek and scroll to home/end
 }
 
@@ -189,10 +198,12 @@ if os.path.exists(f"{utils.home_dir}synthia/synthia_settings.json"):
             config[k] = temp_dict[k]
 
 # TODO start server if it isn't running?
+# TODO simplify these into some kind of dict of imports?
 if config["backend"] == "mocp":
     from backends.mocp import mocp_backend
     backend = mocp_backend()
-    backend.settings = config["mocp_settings"]
+    backend.settings = config["mocp_settings"]  # TODO settings set after init, so don't run
+    utils.log("this backend is currently broken")
 elif config["backend"] == "mpd":
     from backends.mpd import mpd_backend
     backend = mpd_backend()
@@ -202,13 +213,32 @@ elif config["backend"] == "xmms2":
     from backends.xmms2 import xmms2_backend
     backend = xmms2_backend()
     backend.settings = config["xmms2_settings"]
+elif config["backend"] == "miniaudio":
+    from backends.miniaudio import miniaudio_backend
+    backend = miniaudio_backend()
+    backend.settings = config["miniaudio_settings"]
+    utils.log("this backend is WIP")
+elif config["backend"] == "pygame":
+    from backends.pygame import pygame_backend
+    backend = pygame_backend()
+    backend.settings = config["pygame_settings"]
+    utils.log("this backend is WIP")
+elif config["backend"] == "sdl3":
+    from backends.sdl3 import sdl3_backend
+    backend = sdl3_backend()
+    backend.settings = config["sdl3_settings"]
+    utils.log("this backend is unimplemented")
+elif config["backend"] == "mpv":
+    from backends.mpv import mpv_backend
+    backend = mpv_backend()
+    backend.settings = config["mpv_settings"]  # TODO settings set after init, so don't run
 else:
     print("\x1b[2J\x1b[H\x1b[?25h", end="")
-    print("Error: back end not found or not specified or server not running")
+    print("Error: backend not found or not specified or server not running")
     sys.exit(1)
 
 
-class UI():
+class UI:
     scrn_size: list = list(os.get_terminal_size())
     scrn_size[1] -= 1  # - 1 for kitty weirdness?
     current_folder: str = config["starting_folder"]
@@ -354,16 +384,16 @@ config.update({  # default config values that have to be defined after UI() and 
                   # BUG back only works with playlist, not queue
                   "b": partial(backend.prev),  # previous song
                   # TODO get volume info
-                  ",": partial(backend.set_vol, -5),  # vol -5%
-                  ".": partial(backend.set_vol, 5),  # vol +5%
+                  ",": partial(backend.set_vol, -5),  # vol -x%
+                  ".": partial(backend.set_vol, 5),  # vol +x%
 
                   "up": partial(UI.scroll, -1),  # scroll up
                   "dn": partial(UI.scroll, 1),  # scroll down
                   "pgup": partial(UI.scroll, -10),  # scroll up 10 at a time
                   "pgdn": partial(UI.scroll, 10),  # scroll down 10 at a time
 
-                  "lf": partial(backend.seek, -2),  # seek -1 s
-                  "rt": partial(backend.seek, 2),  # seek +1 s
+                  "lf": partial(backend.seek, -2),  # seek -x s
+                  "rt": partial(backend.seek, 2),  # seek +x s
 
                   "\n": partial(UI.enter),  # play song or enter folder. TODO handle .m3u8
 
@@ -407,11 +437,11 @@ if __name__ == "__main__":
             char = handle_esc()
             if char == "esc":
                 break
-            elif char in config["key_binds"].keys():
+            elif char in config["key_binds"]:
                 config["key_binds"][char]()
         elif char == "q":
             break
-        elif char in config["key_binds"].keys():
+        elif char in config["key_binds"]:
             config["key_binds"][char]()
 
         UI.draw_list()

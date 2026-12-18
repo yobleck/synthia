@@ -1,5 +1,5 @@
 {
-    "backend": "mpd",
+    "backend": "mpv",
     "update_rate": 1,
     "volume": 50,
     "starting_folder": "/home/yobleck/Music/",
@@ -13,5 +13,9 @@
     "misc_clr": "36",
     "mocp_settings": {},
     "mpd_settings": {"address": "/home/yobleck/.config/mpd/socket", "port": 6600},
-    "xmms2_settings": {"address": ""}
+    "xmms2_settings": {"address": ""},
+    "miniaudio_settings": {},
+    "pygame_settings": {},
+    "sdl3_settings": {},
+    "mpv_settings": {"volume": 50}
 } 
