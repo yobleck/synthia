@@ -60,21 +60,21 @@ class mpd_backend(backend_abc):
 
     @tryit
     def next(cls) -> None:
-        """skip to next song in queue"""
+        """Skip to next song in queue"""
         cls.connect()
         cls.server.next()
         cls.disconnect()
 
     @tryit
     def prev(cls) -> None:
-        """skip to previous song in queue"""
+        """Skip to previous song in queue"""
         cls.connect()
         cls.server.previous()
         cls.disconnect()
 
     @tryit
     def enqueue(cls, song: str) -> None:
-        """add song to queue"""
+        """Add song to queue"""
         cls.connect()
         cls.server.add("file://" + song)
         cls.disconnect()
@@ -100,7 +100,7 @@ class mpd_backend(backend_abc):
 
     @tryit
     def seek(cls, stime: int) -> None:
-        """seek song to time"""
+        """Seek song to time"""
         cls.connect()
         # NOTE force '+' in front of positive int for relative seek
         cls.server.seekcur(str(stime) if stime < 0 else f"+{stime}")
@@ -115,7 +115,7 @@ class mpd_backend(backend_abc):
 
     @tryit
     def sync(cls) -> dict:
-        """sync status with the server"""
+        """Sync status with the server"""
         d = {'State': '',
              'File': '',
              'Title': '',
@@ -143,10 +143,11 @@ class mpd_backend(backend_abc):
             d['State'] = status["state"].upper()
             if d["State"] != "STOP":
                 d['File'] = cur_song["file"]
-                d['Title'] = cur_song["title"] if "title" in cur_song else ""
-                d['Artist'] = cur_song["artist"] if "artist" in cur_song else ""
-                d['SongTitle'] = cur_song["title"] if "title" in cur_song else ""
-                d['Album'] = cur_song["album"] if "album" in cur_song else ""
+                # TODO d['Title'] = cur_song.get("title", "")
+                d['Title'] = cur_song.get("title", "")
+                d['Artist'] = cur_song.get("artist", "")
+                d['SongTitle'] = cur_song.get("title", "")
+                d['Album'] = cur_song.get("album", "")
                 d['TotalTime'] = f"{int((int(cur_song["time"]) / 60) % 60):02d}:{int(int(cur_song["time"]) % 60):02d}"
                 d['TimeLeft'] = f"{int(((int(cur_song["time"]) - int(float(status["elapsed"]))) / 60) % 60):02d}:{int((int(cur_song["time"]) - int(float(status["elapsed"]))) % 60):02d}"
                 d['TotalSec'] = cur_song["time"]
@@ -154,7 +155,7 @@ class mpd_backend(backend_abc):
                 d['CurrentSec'] = str(int(float(status["elapsed"])))
                 d['Bitrate'] = status["bitrate"]
                 d['AvgBitrate'] = '0'
-                d['Rate'] = status["audio"] if "audio" in status else "0"
+                d['Rate'] = status.get("audio", "0")
                 d['Volume'] = status["volume"]
         except Exception as e:
             log("mpd sync error")

@@ -79,7 +79,7 @@ class xmms2_backend(backend_abc):
 
     @tryit
     def next(cls) -> None:
-        """skip to next song in queue"""
+        """Skip to next song in queue"""
         cls.connect()
         result = cls.server.playlist_set_next_rel(1)
         result.wait()
@@ -89,7 +89,7 @@ class xmms2_backend(backend_abc):
 
     @tryit
     def prev(cls) -> None:
-        """skip to previous song in queue"""
+        """Skip to previous song in queue"""
         cls.connect()
         result = cls.server.playlist_set_next_rel(-1)
         result.wait()
@@ -99,7 +99,7 @@ class xmms2_backend(backend_abc):
 
     @tryit
     def enqueue(cls, song: str) -> None:
-        """add song to queue"""
+        """Add song to queue"""
         cls.connect()
         result = cls.server.playlist_add_url("file://" + song)
         result.wait()
@@ -143,7 +143,7 @@ class xmms2_backend(backend_abc):
 
     @tryit
     def seek(cls, stime: int) -> None:
-        """seek song to time"""
+        """Seek song to time"""
         stime = stime * 1000  # convert to milliseconds
         cls.connect()
         result = cls.server.playback_playtime()  # no relative seek? get current time and do math instead
@@ -164,7 +164,7 @@ class xmms2_backend(backend_abc):
 
     @tryit
     def sync(cls) -> dict:
-        """sync status with the server"""
+        """Sync status with the server"""
         d = {'State': '',
              'File': '',
              'Title': '',
@@ -220,10 +220,11 @@ class xmms2_backend(backend_abc):
         d['State'] = status_dict[status]
         if d["State"] != "STOP":
             d['File'] = info[('server', 'url')]
-            d['Title'] = info[('plugin/id3v2', 'title')] if ('plugin/id3v2', 'title') in info else ""
-            d['Artist'] = info[('plugin/id3v2', 'artist')] if ('plugin/id3v2', 'artist') in info else ""
-            d['SongTitle'] = info[('plugin/id3v2', 'title')] if ('plugin/id3v2', 'title') in info else ""
-            d['Album'] = info[('plugin/id3v2', 'album')] if ('plugin/id3v2', 'album') in info else ""
+            # TODO replace with info.get(('plugin/id3v2', 'title'), "")
+            d['Title'] = info.get(('plugin/id3v2', 'title'), "")
+            d['Artist'] = info.get(('plugin/id3v2', 'artist'), "")
+            d['SongTitle'] = info.get(('plugin/id3v2', 'title'), "")
+            d['Album'] = info.get(('plugin/id3v2', 'album'), "")
             # BUG with :02d causing the status bar to overshoot the line and scroll the page
             d['TotalTime'] = f"{int((info[('plugin/mad', 'duration')] / (1000 * 60)) % 60):02d}:{int((info[('plugin/mad', 'duration')] / 1000) % 60):02d}"
             d['TimeLeft'] = f"{int(((info[('plugin/mad', 'duration')] - p_time) / (1000 * 60)) % 60):02d}:{int(((info[('plugin/mad', 'duration')] - p_time) / 1000) % 60):02d}"

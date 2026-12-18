@@ -26,7 +26,7 @@ class backend_abc(ABC):
     @classmethod
     @abstractmethod
     def next(cls) -> None:
-        """skip to next song in queue"""
+        """Skip to next song in queue"""
 
     @classmethod
     @abstractmethod
@@ -36,7 +36,7 @@ class backend_abc(ABC):
     @classmethod
     @abstractmethod
     def enqueue(cls, song: str) -> None:
-        """add song to queue"""
+        """Add song to queue"""
 
     @classmethod
     @abstractmethod
@@ -50,13 +50,13 @@ class backend_abc(ABC):
 
     @classmethod
     @abstractmethod
-    def get_vol(cls, value: str) -> int:
+    def get_vol(cls) -> int:  # NOTE why was str arg here. TODO remove this comment?
         """Get volume"""
 
     @classmethod
     @abstractmethod
     def seek(cls, stime: int) -> None:
-        """seek song to time"""
+        """Seek song to time"""
 
     @classmethod
     @abstractmethod
@@ -66,4 +66,4 @@ class backend_abc(ABC):
     @classmethod
     @abstractmethod
     def sync(cls) -> dict:
-        """sync status with the server"""
+        """Sync status with the server"""

@@ -128,6 +128,7 @@ class mocp_backend(backend_abc):
     @tryit
     def seek(cls, stime):
         """amount to adjust volume by"""
+        # is this seek code or volume code?
         cls.connect()
         cls.sock.send(b'\x12\x00\x00\x00')  # set volume
         cls.sock.send(struct.pack('i', stime))  # volume value
